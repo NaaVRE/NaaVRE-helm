@@ -12,6 +12,7 @@ JUPYTER_WORKSPACE_URL = os.getenv(
     "E2E_WORKSPACE_URL",
     "https://naavre-dev.minikube.test/jupyter/user/user/lab/workspaces/openlab",
 )
+OPENLAB_URL = os.getenv("E2E_OPENLAB_URL", APP_URL.rstrip("/") + "/vl/openlab")
 USERNAME = os.getenv("E2E_USERNAME", "user")
 PASSWORD = os.getenv("E2E_PASSWORD", "user")
 
@@ -42,11 +43,13 @@ def browser_context_args(browser_context_args):
 @pytest.fixture
 def authenticated_page(page: Page) -> Page:
     page.goto(APP_URL)
-    page.get_by_role("link", name="NaaVRE Open Lab").click()
     page.get_by_role("link", name="Login", exact=True).click()
     page.get_by_role("textbox", name="Username or email").fill(USERNAME)
     page.get_by_role("textbox", name="Password").fill(PASSWORD)
     page.get_by_role("textbox", name="Password").press("Enter")
+    expect(page.get_by_text("Logged in as")).to_be_visible()
+
+    page.goto(OPENLAB_URL)
     expect(page.get_by_role("button", name="Start Virtual Lab")).to_be_visible()
     return page
 
@@ -69,11 +72,38 @@ def notebook_page(workspace_page: Page) -> Page:
         "Python [conda env:vanilla]", exact=True
     ).click()
     expect(workspace_page.get_by_role("textbox").first).to_be_visible()
+    dismiss_dialogs(workspace_page)
     return workspace_page
 
 
 def test_user_can_sign_in_to_open_lab(authenticated_page: Page) -> None:
     expect(authenticated_page.get_by_role("button", name="Start Virtual Lab")).to_be_visible()
+
+def dismiss_dialogs(page: Page) -> None:
+    """Close JupyterLab error dialogs (e.g. 'Directory not found') that block clicks."""
+    dialog = page.locator("dialog.jp-Dialog")
+    page.wait_for_timeout(1000)
+    while dialog.count():
+        dialog.first.locator("button").last.click()
+        page.wait_for_timeout(300)
+
+
+def add_cell(page: Page, current_cell, code: str) -> None:
+    """Insert a cell below, wait for it to exist, then fill it."""
+    dismiss_dialogs(page)
+    textboxes = page.get_by_role("textbox")
+    count = textboxes.count()
+    current_cell.click()
+    page.get_by_role("feed", name="Cells").get_by_role(
+        "button", name="Insert a cell below (B)").click()
+    expect(textboxes).to_have_count(count + 1)
+    new_cell = textboxes.last
+    new_cell.click()
+    expect(new_cell).to_be_focused()
+    new_cell.fill(code)
+    expect(new_cell.locator(".cm-line")).to_have_text(code.split("\n"))
+    new_cell.press("ControlOrMeta+s")
+
 
 @pytest.fixture
 def created_notebook(notebook_page: Page) -> str:
@@ -85,28 +115,13 @@ def created_notebook(notebook_page: Page) -> str:
     filename = notebook_page.get_by_role("textbox", name="File name")
     filename.fill(notebook_name)
     filename.press("Enter")
+    dismiss_dialogs(notebook_page)
     expect(cell.locator(".cm-line")).to_have_text(
         notebook_code['cell1'].split("\n"))
 
-    # Create a new cell and add notebook_code['cell2'] to it
-    cell.click()
-    notebook_page.get_by_role("feed", name="Cells").get_by_role("button",
-                                                                name="Insert a cell below (B)").click()
-    new_cell = notebook_page.get_by_role("textbox").last
-    new_cell.fill(notebook_code['cell2'])
-    new_cell.press("ControlOrMeta+s")
-    expect(new_cell.locator(".cm-line")).to_have_text(
-        notebook_code['cell2'].split("\n"))
-
-    # Create a new cell and add notebook_code['cell3'] to it
-    new_cell.click()
-    notebook_page.get_by_role("feed", name="Cells").get_by_role("button",
-                                                                name="Insert a cell below (B)").click()
-    new_cell = notebook_page.get_by_role("textbox").last
-    new_cell.fill(notebook_code['cell3'])
-    new_cell.press("ControlOrMeta+s")
-    expect(new_cell.locator(".cm-line")).to_have_text(
-        notebook_code['cell3'].split("\n"))
+    add_cell(notebook_page, cell, notebook_code['cell2'])
+    add_cell(notebook_page, notebook_page.get_by_role("textbox").last,
+             notebook_code['cell3'])
     return notebook_name
 
 
@@ -179,6 +194,7 @@ def containerize_cell(page: Page, index: int) -> None:
     cell = analyze_cell(page, index)
     page.locator("#combo-box-demo").click()
     page.get_by_role("option", name="python", exact=True).click()
+    page.get_by_role("checkbox", name="Build the container image,").check()
     page.get_by_role("button", name="Containerize", exact=True).click()
     expect(page.get_by_text(
         re.compile(
@@ -194,8 +210,9 @@ def test_user_can_containerize_notebook_cells(notebook_page: Page, created_noteb
         containerize_cell(notebook_page, index)
 
 
-def test_user_can_compose_and_submit_workflow(notebook_page: Page, created_notebook: str) -> None:
-    page = notebook_page
+def build_and_save_workflow(page: Page) -> dict:
+    """Containerize the notebook cells, compose the workflow in the Experiment
+    Manager, save it, and return the saved chart as stored by Jupyter."""
     open_containerizer(page)
     for index in range(3):
         containerize_cell(page, index)
@@ -236,6 +253,10 @@ def test_user_can_compose_and_submit_workflow(notebook_page: Page, created_noteb
         if title not in ("Splitter", "Merger"):
             component = component.filter(has=page.get_by_label("me", exact=True))
             component = component.filter(has=page.get_by_label("build succeeded"))
+        print(editor.locator('[draggable="true"]').filter(
+            has=page.locator(f'[aria-label="{title}"]')).all_inner_texts())
+        print(editor.locator('[draggable="true"]').filter(
+            has=page.locator(f'[aria-label="{title}"]')).first.aria_snapshot())
         component.first.drag_to(canvas, target_position={"x": x, "y": y})
         expect(canvas.locator(".react-draggable").filter(
             has=page.get_by_label(title, exact=True)
@@ -276,7 +297,12 @@ def test_user_can_compose_and_submit_workflow(notebook_page: Page, created_noteb
     )
     saved_response = page.request.get(contents_url)
     assert saved_response.ok
-    chart = json.loads(saved_response.json()["content"])["chart"]
+    return json.loads(saved_response.json()["content"])["chart"]
+
+
+def test_user_can_compose_workflow(notebook_page: Page, created_notebook: str) -> None:
+    chart = build_and_save_workflow(notebook_page)
+
     assert len(chart["nodes"]) == 5
     node_ids = {}
     for node_id, node in chart["nodes"].items():
@@ -313,6 +339,11 @@ def test_user_can_compose_and_submit_workflow(notebook_page: Page, created_noteb
         (node_ids["str-parallel-processing"], "new_lines", node_ids["Merger"], "merger_source"),
         (node_ids["Merger"], "merger_target", node_ids["assert-new-lines"], "new_lines"),
     }
+
+
+def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) -> None:
+    page = notebook_page
+    chart = build_and_save_workflow(page)
 
     page.get_by_role("button", name="Run", exact=True).click()
     dialog = page.get_by_role("dialog")

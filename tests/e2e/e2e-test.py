@@ -61,6 +61,18 @@ def workspace_page(authenticated_page: Page) -> Page:
 
     workspace = popup.value
     workspace.goto(JUPYTER_WORKSPACE_URL)
+
+    # If the hub shows a "Start My Server" page instead of auto-spawning, click it
+    start = workspace.get_by_role("link", name=re.compile("Start My Server", re.I)).or_(
+        workspace.get_by_role("button", name=re.compile("Start My Server", re.I))
+    )
+    lab_menu = workspace.get_by_role("menuitem", name="File", exact=True)
+    expect(lab_menu.or_(start.first)).to_be_visible(timeout=600_000)
+    if start.first.is_visible():
+        start.first.click()
+
+    # The server spawns and the hub redirects to /jupyter/user/<name>/lab
+    expect(lab_menu).to_be_visible(timeout=600_000)
     return workspace
 
 

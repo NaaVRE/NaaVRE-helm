@@ -203,3 +203,9 @@ jupyterhub:
     #   enabled: true
     # et-zeeland:
     #   enabled: true
+    wad-emoaas:
+      enabled: true
+      launch_method: binder
+      binder_ref: gh/LTER-LIFE/Wad_EMOaaS/main
+      configuration:
+        default_file_path: README.md

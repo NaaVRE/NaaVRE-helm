@@ -31,6 +31,6 @@ dependencies:
   version: v0.5.2
 - name: naavre-paas-frontend
   repository: oci://ghcr.io/naavre/charts
-  version: v0.2.6
-digest: sha256:c784e2be71319dc994ed6a2bd01f0cc3fb351f882c4004a8a08ebb7b6ead91b6
-generated: "2026-11-30T15:51:29.24063306+01:00"
+  version: v0.2.9
+digest: sha256:a9c7820284edfe7830c94a0fcd9cf43ebfe5e4c7fcbe719d84b2d477dfc85134
+generated: "2026-12-02T13:11:23.474411867+01:00"

@@ -176,7 +176,7 @@ jupyterhub:
     ravl:
       enabled: true
       launch_method: binder
-      binder_ref: gh/NaaVRE/RAVL-virtual-lab/72-add-binder-environment-for-ravl-virtual-lab
+      binder_ref: gh/NaaVRE/RAVL-virtual-lab/latest
       configuration:
         default_file_path: README.md
     # veluwe-proto-dt:
@@ -194,7 +194,7 @@ jupyterhub:
     geospatial-toolbox:
       enabled: true
       launch_method: binder
-      binder_ref: gh/LTER-LIFE/vl-geospatial-toolbox/main
+      binder_ref: gh/LTER-LIFE/vl-geospatial-toolbox/latest
       configuration:
         default_file_path: README.md
     # bgis-urban-planning:
@@ -203,3 +203,9 @@ jupyterhub:
     #   enabled: true
     # et-zeeland:
     #   enabled: true
+    wad-emoaas:
+      enabled: true
+      launch_method: binder
+      binder_ref: gh/LTER-LIFE/Wad_EMOaaS/latest
+      configuration:
+        default_file_path: README.md

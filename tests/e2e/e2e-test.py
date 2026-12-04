@@ -68,6 +68,10 @@ def workspace_page(authenticated_page: Page) -> Page:
     expect(lab_menu.or_(launch)).to_be_visible(timeout=60_000)
     if launch.is_visible():
         launch.click()
+        start = workspace.get_by_role("button", name="Start", exact=True)
+        expect(lab_menu.or_(start)).to_be_visible(timeout=600_000)
+        if start.is_visible():
+            start.click()
         # After the spawn the hub redirects to /lab, which may not be the openlab workspace
         expect(lab_menu).to_be_visible(timeout=600_000)
         workspace.goto(JUPYTER_WORKSPACE_URL)

@@ -12,6 +12,7 @@ JUPYTER_WORKSPACE_URL = os.getenv(
     "E2E_WORKSPACE_URL",
     "https://naavre-dev.minikube.test/jupyter/user/user/lab/workspaces/openlab",
 )
+JUPYTER_BASE_URL = JUPYTER_WORKSPACE_URL.split("/user/")[0]
 OPENLAB_URL = os.getenv("E2E_OPENLAB_URL", APP_URL.rstrip("/") + "/vl/openlab")
 USERNAME = os.getenv("E2E_USERNAME", "user")
 PASSWORD = os.getenv("E2E_PASSWORD", "user")
@@ -60,10 +61,12 @@ def workspace_page(authenticated_page: Page) -> Page:
         authenticated_page.get_by_role("button", name="Start Virtual Lab").click()
 
     workspace = popup.value
+    workspace.wait_for_load_state()
+    if not workspace.url.startswith(JUPYTER_BASE_URL):
+        workspace.goto(JUPYTER_WORKSPACE_URL)
     expect(workspace.get_by_role("menuitem", name="File", exact=True)).to_be_visible(
         timeout=300_000
     )
-    workspace.goto(JUPYTER_WORKSPACE_URL)
     return workspace
 
 

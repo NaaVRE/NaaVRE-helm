@@ -60,6 +60,9 @@ def workspace_page(authenticated_page: Page) -> Page:
         authenticated_page.get_by_role("button", name="Start Virtual Lab").click()
 
     workspace = popup.value
+    expect(workspace.get_by_role("menuitem", name="File", exact=True)).to_be_visible(
+        timeout=300_000
+    )
     workspace.goto(JUPYTER_WORKSPACE_URL)
     return workspace
 

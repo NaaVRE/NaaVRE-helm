@@ -60,10 +60,19 @@ def workspace_page(authenticated_page: Page) -> Page:
         authenticated_page.get_by_role("button", name="Start Virtual Lab").click()
 
     workspace = popup.value
-    expect(workspace.get_by_role("menuitem", name="File", exact=True)).to_be_visible(
-        timeout=300_000
-    )
     workspace.goto(JUPYTER_WORKSPACE_URL)
+
+    lab_menu = workspace.get_by_role("menuitem", name="File", exact=True)
+    launch = workspace.get_by_role("button", name="Launch Server")
+    # Either JupyterLab is already up, or the hub asks us to start the server
+    expect(lab_menu.or_(launch)).to_be_visible(timeout=60_000)
+    if launch.is_visible():
+        launch.click()
+        # After the spawn the hub redirects to /lab, which may not be the openlab workspace
+        expect(lab_menu).to_be_visible(timeout=600_000)
+        workspace.goto(JUPYTER_WORKSPACE_URL)
+
+    expect(lab_menu).to_be_visible(timeout=60_000)
     return workspace
 
 

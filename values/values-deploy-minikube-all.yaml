@@ -1,0 +1,110 @@
+global:
+  namespace: naavre
+
+
+
+  ingress:
+    domain: naavre-dev.minikube.test
+    seaweedfsS3Domain: s3.naavre-dev.minikube.test
+    redirectDomainToPaasFrontend: true
+    commonAnnotations: {}
+    tls:
+      enabled: false
+
+  secrets:
+    k8sSecretCreator:
+      apiToken: fake-k8sSecretCreator-apiToken
+    keycloak:
+      adminPassword: admin
+      naavreClientSecret: fake-keycloak-naavreClientSecret
+      users:
+        - username: user
+          password: user
+          firstName: User
+          lastName: User
+          email: user@example.org
+      postgresql:
+        password: fake-keycloak-postgresql-password
+    seaweedfs:
+      catalogueBucket:
+        access_key: fake-s3-access-key
+        secret_key: fake-s3-secret-key
+      argoBucket:
+        access_key: fake-argo-s3-access-key
+        secret_key: fake-argo-s3-secret-key
+    naavreCatalogueService:
+      secretKey: fake-naavreCatalogueService-secretKey
+      auth:
+        superuser:
+          email: admin@example.org
+          username: admin
+          password: admin
+      postgresql:
+        password: fake-naavreCatalogueService-postgresql-password
+    naavrePaasFrontend:
+      secretKey: fake-naavrePaasFrontend-secretKey
+
+
+jupyterhub:
+  enabled: true
+  vlabs:
+    openlab:
+      configuration:
+        cell_github_url: https://github.com/NaaVRE/cells-vl-tests
+        cell_github_token: ghp_XXXXXXXXXXXXXXXX
+        registry_url: ghcr.io/naavre/naavre-cells-vl-tests
+        module_mapping_url: https://raw.githubusercontent.com/NaaVRE/NaaVRE-conf/main/module_mapping.json
+        base_image_tags_url: https://github.com/NaaVRE/flavors/releases/download/v0.3.30/base_image_tags.json
+        git_public: { }
+      slug: openlab
+      title: "NaaVRE Open Lab"
+      labels: [ ]
+      description: "Open experimentation with virtual labs"
+      dirname: "Open Lab"
+      image:
+        name: ghcr.io/naavre/flavors/naavre-fl-vanilla-jupyter
+        tag: v0.3.30
+
+
+    otherLab:
+      slug: other-lab
+      title: "Another lab"
+      labels: [ ]
+      description: "Another virtual lab to demonstrate that we support several"
+      dirname: "Another Lab"
+      image:
+        name: ghcr.io/naavre/flavors/naavre-fl-vanilla-jupyter
+        tag: v0.3.30
+      configuration:
+        base_image_tags_url: https://github.com/NaaVRE/flavors/releases/download/v0.3.30/base_image_tags.json
+        module_mapping_url: https://raw.githubusercontent.com/NaaVRE/NaaVRE-conf/main/module_mapping.json
+        cell_github_url: "<Repo created from template https://github.com/QCDIS/NaaVRE-cells, eg. https://github.com/User/Repo>"
+        cell_github_token: "<Token generated following the instructions from the template>"
+        registry_url: "<Container Registry URL, eg ghcr.io/user/repo>"
+        git_public: { }
+
+
+
+
+
+
+  training_materials:
+    repo: https://github.com/NaaVRE/NaaVRE-training-materials.git
+    branch: main
+
+
+naavreContainerizerService:
+  enabled: true
+  conf:
+    built_in_function_url: https://raw.githubusercontent.com/NaaVRE/NaaVRE-conf/refs/heads/main/build_in_r_function_names.json
+
+naavreWorkflowService:
+  enabled: true
+
+k8sSecretCreator:
+  enabled: true
+  apiToken': 'secret'
+
+
+
+

@@ -64,14 +64,20 @@ def workspace_page(authenticated_page: Page) -> Page:
 
     lab_menu = workspace.get_by_role("menuitem", name="File", exact=True)
     launch = workspace.get_by_role("button", name="Launch Server")
-    # Either JupyterLab is already up, or the hub asks us to start the server
-    expect(lab_menu.or_(launch)).to_be_visible(timeout=60_000)
+    start = workspace.get_by_role("form").get_by_role("button", name="Start", exact=True)
+
+    # JupyterLab already up, or the hub asks us to launch the server
+    expect(lab_menu.or_(launch).or_(start)).to_be_visible(timeout=60_000)
     if launch.is_visible():
         launch.click()
-        # After the spawn the hub redirects to /lab, which may not be the openlab workspace
-        expect(lab_menu).to_be_visible(timeout=600_000)
-        workspace.goto(JUPYTER_WORKSPACE_URL)
+        expect(lab_menu.or_(start)).to_be_visible(timeout=60_000)
+    # Server Options form: the openlab profile is preselected
+    if start.is_visible():
+        start.click()
 
+    # Spawn can be slow on a cold CI cluster
+    expect(lab_menu).to_be_visible(timeout=600_000)
+    workspace.goto(JUPYTER_WORKSPACE_URL)
     expect(lab_menu).to_be_visible(timeout=60_000)
     return workspace
 

@@ -247,7 +247,7 @@ def analyze_cell(page: Page, index: int) -> dict:
 
 
 def open_containerizer(page: Page) -> None:
-    page.get_by_role("tab", name="NaaVRE containerizer").get_by_role("img").click()
+    page.get_by_role("tab", name="NaaVRE containerizer").click()
     expect(page.get_by_role("button", name="Analyze cell")).to_be_visible()
 
 
@@ -268,13 +268,19 @@ def containerize_cell(page: Page, index: int) -> None:
     page.locator("#combo-box-demo").click()
     page.get_by_role("option", name="python", exact=True).click()
     page.get_by_role("checkbox", name="Build the container image,").check()
-    page.get_by_role("button", name="Containerize", exact=True).click()
-    expect(page.get_by_text(
-        re.compile(
-            rf"^(Containerized {re.escape(cell['title'])}|"
-            rf"Cell {re.escape(cell['title'])} is already containerized)$"
-        )
-    )).to_be_visible(timeout=600_000)
+    with page.expect_response(
+        lambda response: (
+            "naavre-communicator/external-service" in response.url
+            and "/containerize" in (response.request.post_data_json or {}).get("query", {}).get("url", "")
+        ),
+        timeout=600_000,
+    ) as response_info:
+        page.get_by_role("button", name="Containerize", exact=True).click()
+    response = response_info.value
+    assert response.ok
+    result = response.json()
+    assert result["status_code"] == 200, result["content"]
+    expect(page.get_by_text(re.compile(re.escape(cell["title"])))).to_be_visible(timeout=120_000)
 
 
 def test_user_can_containerize_notebook_cells(notebook_page: Page, created_notebook: str) -> None:

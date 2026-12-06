@@ -11,8 +11,9 @@ npm install
 The Python tests in `e2e/e2e-test.py` record browser videos in `videos/`
 relative to the working directory. Videos are retained when a test fails and
 named after its test function; tests that record multiple pages add a
-`-page-N` suffix. Videos are saved when each test's browser context closes and
-may contain sensitive information.
+`-page-N` suffix. In GitHub Actions, failed-test videos are moved to
+`tests/e2e/videos/failed/` and uploaded as workflow artifacts. Videos are saved
+when each test's browser context closes and may contain sensitive information.
 
 Run the Python notebook tests from the repository root with:
 

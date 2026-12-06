@@ -2,6 +2,7 @@ import json
 import os
 import re
 import uuid
+from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 import pytest
@@ -15,6 +16,8 @@ JUPYTER_WORKSPACE_URL = os.getenv(
 OPENLAB_URL = os.getenv("E2E_OPENLAB_URL", APP_URL.rstrip("/") + "/vl/openlab")
 USERNAME = os.getenv("E2E_USERNAME", "user")
 PASSWORD = os.getenv("E2E_PASSWORD", "user")
+VIDEO_DIR = Path("tests/e2e/videos")
+FAILED_VIDEO_DIR = VIDEO_DIR / "failed"
 
 notebook_code = {
     'cell1': "# input-list\n\nstr_list = ['a', 'b', 'c', 'd', 'e',"
@@ -36,8 +39,60 @@ def browser_context_args(browser_context_args):
     return {
         **browser_context_args,
         "ignore_https_errors": True,
-        "record_video_dir": "tests/e2e/videos/",
+        "record_video_dir": str(VIDEO_DIR),
     }
+
+
+def _is_github_actions() -> bool:
+    return os.getenv("GITHUB_ACTIONS", "").lower() == "true"
+
+
+def _sanitize_test_name(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_.-]+", "-", name).strip("-") or "test"
+
+
+def _next_available_path(path: Path) -> Path:
+    if not path.exists():
+        return path
+    for index in range(2, 1000):
+        candidate = path.with_name(f"{path.stem}-{index}{path.suffix}")
+        if not candidate.exists():
+            return candidate
+    raise RuntimeError(f"Unable to generate unique video filename for {path.name}")
+
+
+@pytest.hookimpl
+def pytest_runtest_setup(item):
+    if not _is_github_actions():
+        return
+    VIDEO_DIR.mkdir(parents=True, exist_ok=True)
+    item._video_files_before = {path.resolve() for path in VIDEO_DIR.glob("*.webm")}
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    setattr(item, f"rep_{report.when}", report)
+    if not _is_github_actions() or report.when != "teardown":
+        return
+    test_report = getattr(item, "rep_call", None)
+    if not test_report or not test_report.failed:
+        return
+    previous_files = getattr(item, "_video_files_before", set())
+    new_files = [
+        path for path in sorted(VIDEO_DIR.glob("*.webm"))
+        if path.resolve() not in previous_files
+    ]
+    if not new_files:
+        return
+    FAILED_VIDEO_DIR.mkdir(parents=True, exist_ok=True)
+    base_name = _sanitize_test_name(item.name)
+    multiple_files = len(new_files) > 1
+    for index, source in enumerate(new_files, start=1):
+        suffix = f"-page-{index}" if multiple_files else ""
+        destination = FAILED_VIDEO_DIR / f"{base_name}{suffix}{source.suffix}"
+        source.rename(_next_available_path(destination))
 
 
 @pytest.fixture

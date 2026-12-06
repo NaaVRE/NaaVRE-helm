@@ -53,6 +53,15 @@ jobs:
           sleep 5
           python -m pytest tests/e2e/e2e-test.py --browser chromium
 
+      - name: Upload failed e2e test videos
+        if: ${{ failure() && !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-e2e-videos-${{ hashFiles(matrix.chart) }}
+          path: tests/e2e/videos/failed/*.webm
+          if-no-files-found: ignore
+          retention-days: 5
+
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:

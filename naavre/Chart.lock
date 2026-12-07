@@ -5,6 +5,9 @@ dependencies:
 - name: jupyterhub
   repository: https://jupyterhub.github.io/helm-chart/
   version: 4.1.0
+- name: binderhub
+  repository: https://jupyterhub.github.io/helm-chart
+  version: 1.0.0-0.dev.git.3968.hfa645405
 - name: seaweedfs
   repository: https://seaweedfs.github.io/seaweedfs/helm
   version: 4.17.0
@@ -16,15 +19,18 @@ dependencies:
   version: 12.12.10
 - name: naavre-catalogue-service
   repository: oci://ghcr.io/naavre/charts
-  version: v0.6.12
+  version: v0.6.14
 - name: naavre-containerizer-service
   repository: oci://ghcr.io/naavre/charts
-  version: v0.4.7
+  version: v0.4.13
+- name: naavre-environment-service
+  repository: oci://ghcr.io/naavre/charts
+  version: v0.1.5
 - name: naavre-workflow-service
   repository: oci://ghcr.io/naavre/charts
   version: v0.5.2
 - name: naavre-paas-frontend
   repository: oci://ghcr.io/naavre/charts
-  version: v0.2.6
-digest: sha256:83100859c75156cb1853e4607f1f23c8a70d943eb7a2c0965574390c53e74aee
-generated: "2026-11-19T16:04:54.080107789+01:00"
+  version: v0.2.9
+digest: sha256:a9c7820284edfe7830c94a0fcd9cf43ebfe5e4c7fcbe719d84b2d477dfc85134
+generated: "2026-12-02T13:11:23.474411867+01:00"

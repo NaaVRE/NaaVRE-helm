@@ -625,10 +625,42 @@ test_github_token(){
   echo "Testing CELL_GITHUB_TOKEN with CELL_GITHUB_URL"
   GITHUB_API_PREFIX='https://api.github.com/repos'
   GITHUB_WORKFLOW_FILENAME='build-push-docker.yml'
-  # Get the owner and repo from CELL_GITHUB_URL
-  OWNER=$(echo "$CELL_GITHUB_URL" | awk -F'/' '{print $(NF-1)}')
-  REPO=$(echo "$CELL_GITHUB_URL" | awk -F'/' '{print $NF}' | sed 's/.git$//')
+  # Fail fast when token/url are missing to avoid later cell creation failures.
+  if [ -z "$CELL_GITHUB_TOKEN" ]; then
+    echo "CELL_GITHUB_TOKEN is empty. Cell creation will fail without a valid GitHub token."
+    exit 1
+  fi
+
+  if [ -z "$CELL_GITHUB_URL" ]; then
+    echo "CELL_GITHUB_URL is empty. Cannot validate CELL_GITHUB_TOKEN."
+    exit 1
+  fi
+
+  # Get owner/repo from either https://github.com/<owner>/<repo>[.git]
+  # or git@github.com:<owner>/<repo>[.git]
+  owner_repo=$(echo "$CELL_GITHUB_URL" | sed -E 's#(https?://|git@)github\.com[:/]##; s#\.git$##')
+  OWNER=$(echo "$owner_repo" | cut -d'/' -f1)
+  REPO=$(echo "$owner_repo" | cut -d'/' -f2)
+
+  if [ -z "$OWNER" ] || [ -z "$REPO" ]; then
+    echo "Failed to parse owner/repo from CELL_GITHUB_URL: $CELL_GITHUB_URL"
+    exit 1
+  fi
+
   API="$GITHUB_API_PREFIX/$OWNER/$REPO/actions/workflows/$GITHUB_WORKFLOW_FILENAME"
+
+  # Check that token can access the workflow used by cell creation.
+  http_code=$(curl -sS -o /dev/null -w "%{http_code}" \
+    -H "Authorization: Bearer $CELL_GITHUB_TOKEN" \
+    -H "Accept: application/vnd.github+json" \
+    "$API")
+
+  if [ "$http_code" -ne 200 ]; then
+    echo "CELL_GITHUB_TOKEN validation failed for $API (HTTP $http_code). Cell creation is expected to fail."
+    exit 1
+  fi
+
+  echo "CELL_GITHUB_TOKEN validation succeeded for $OWNER/$REPO."
 }
 
 export_variables(){

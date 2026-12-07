@@ -280,7 +280,7 @@ def containerize_cell(page: Page, index: int) -> None:
     assert response.ok
     result = response.json()
     assert result["status_code"] == 200, result["content"]
-    expect(page.get_by_text(re.compile(re.escape(cell["title"])))).to_be_visible(timeout=120_000)
+    expect(page.get_by_text(cell["title"], exact=True)).to_be_visible(timeout=120_000)
 
 
 def test_user_can_containerize_notebook_cells(notebook_page: Page, created_notebook: str) -> None:

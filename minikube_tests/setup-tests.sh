@@ -709,6 +709,8 @@ setup_configuration_json
 
 get_auth_token
 
+test_github_token
+
 export_variables
 
 export_variables_to_github_env

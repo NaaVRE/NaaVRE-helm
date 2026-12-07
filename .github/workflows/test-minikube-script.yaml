@@ -38,6 +38,26 @@ jobs:
         with:
           python-version: '3.x'
 
+      - name: Verify NaaVRE services are started
+        run: |
+          set -euo pipefail
+          NAMESPACE="naavre"
+          SERVICES=(
+            "naavre-naavre-catalogue-service"
+            "naavre-containerizer-service"
+            "naavre-workflow-service"
+            "k8s-secret-creator"
+          )
+          kubectl get pod -n "$NAMESPACE"
+          for SERVICE in "${SERVICES[@]}"; do
+            if ! kubectl wait --for=condition=ready pod -l "app.kubernetes.io/name=$SERVICE" -n "$NAMESPACE" --timeout=100s; then
+              echo "Pods for '$SERVICE' did not become ready in namespace '$NAMESPACE'."
+              # Print logs for the pods of the service to help with debugging
+              kubectl logs -l "app.kubernetes.io/name=$SERVICE" -n "$NAMESPACE" --all-containers=true || true
+              exit 1
+            fi
+          done
+
       - name: Test auth token with python jwt library
         run: |
           python -m pip install pyjwt

@@ -69,9 +69,63 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Run Python e2e tests
+        id: run_python_e2e_tests
         run: |
           sleep 5
           python -m pytest tests/e2e/e2e-test.py --browser chromium
+
+      - name: Collect NaaVRE pod logs on e2e failure
+        if: ${{ !cancelled() && steps.run_python_e2e_tests.outcome == 'failure' }}
+        run: |
+          set -euo pipefail
+          NAMESPACE="naavre"
+          LOG_DIR="tests/e2e/pod-logs"
+          SERVICES=(
+            "naavre-naavre-catalogue-service"
+            "naavre-containerizer-service"
+            "naavre-workflow-service"
+            "k8s-secret-creator"
+          )
+          mkdir -p "$LOG_DIR"
+
+          echo "Collecting logs for jupyter-lab-openlab-user pod(s)"
+          JUPYTER_PODS="$(kubectl get pods -n "$NAMESPACE" -o name | grep 'pod/jupyter-lab-openlab-user' || true)"
+          if [ -z "$JUPYTER_PODS" ]; then
+            echo "No jupyter-lab-openlab-user pod found in namespace '$NAMESPACE'."
+            echo "No jupyter-lab-openlab-user pod found in namespace '$NAMESPACE'." > "$LOG_DIR/jupyter-lab-openlab-user-not-found.log"
+          else
+            while read -r POD; do
+              [ -z "$POD" ] && continue
+              echo "===== Logs for $POD ====="
+              POD_NAME="${POD#pod/}"
+              kubectl logs -n "$NAMESPACE" "$POD" --all-containers=true > "$LOG_DIR/jupyter-lab-openlab-user-${POD_NAME}.log" || true
+            done <<< "$JUPYTER_PODS"
+          fi
+
+          for SERVICE in "${SERVICES[@]}"; do
+            echo "Collecting logs for pods of service '$SERVICE'"
+            PODS="$(kubectl get pods -n "$NAMESPACE" -l "app.kubernetes.io/name=$SERVICE" -o name || true)"
+            if [ -z "$PODS" ]; then
+              echo "No pods found for '$SERVICE' in namespace '$NAMESPACE'."
+              echo "No pods found for '$SERVICE' in namespace '$NAMESPACE'." > "$LOG_DIR/${SERVICE}-not-found.log"
+              continue
+            fi
+            while read -r POD; do
+              [ -z "$POD" ] && continue
+              echo "===== Logs for $POD ====="
+              POD_NAME="${POD#pod/}"
+              kubectl logs -n "$NAMESPACE" "$POD" --all-containers=true > "$LOG_DIR/${SERVICE}-${POD_NAME}.log" || true
+            done <<< "$PODS"
+          done
+
+      - name: Upload failed NaaVRE pod logs
+        if: ${{ !cancelled() && steps.run_python_e2e_tests.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-e2e-pod-logs-${{ hashFiles(matrix.chart) }}
+          path: tests/e2e/pod-logs/*.log
+          if-no-files-found: warn
+          retention-days: 2
 
       - name: Upload failed e2e test videos
         if: ${{ failure() && !cancelled() }}

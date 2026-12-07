@@ -279,6 +279,7 @@ def containerize_cell(page: Page, index: int) -> None:
     response = response_info.value
     assert response.ok
     result = response.json()
+    print(f"Containerization result for cell {index}: {result}")
     assert result["status_code"] == 200, result["content"]
     expect(page.get_by_text(cell["title"], exact=True)).to_be_visible(timeout=120_000)
 

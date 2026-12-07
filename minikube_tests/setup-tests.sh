@@ -704,8 +704,8 @@ export_variables_to_github_env() {
   fi
 
   if [ ! -f "dev-setup.env" ]; then
-    echo "dev-setup.env not found, skipping write to GITHUB_ENV"
-    return 0
+    echo "dev-setup.env not found, failing setup."
+    exit 1
   fi
 
   echo "Writing variables from dev-setup.env to GITHUB_ENV ($GITHUB_ENV)"
@@ -741,11 +741,11 @@ setup_configuration_json
 
 get_auth_token
 
-test_github_token
-
 export_variables
 
 export_variables_to_github_env
+
+test_github_token
 
 
 # Print services urls

@@ -7,6 +7,8 @@ on:
   schedule:
     - cron: '0 4 5,25 * *'
 
+env:
+  CELL_GITHUB_TOKEN: ${{ secrets.CELL_GITHUB_TOKEN }}
 
 jobs:
   test-minikube-script:

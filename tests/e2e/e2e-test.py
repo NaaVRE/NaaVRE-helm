@@ -3,6 +3,7 @@ import os
 import re
 import uuid
 from pathlib import Path
+from time import sleep
 from urllib.parse import parse_qs, quote, urlsplit
 
 import pytest
@@ -268,6 +269,7 @@ def containerize_cell(page: Page, index: int) -> None:
     page.locator("#combo-box-demo").click()
     page.get_by_role("option", name="python", exact=True).click()
     page.get_by_role("checkbox", name="Build the container image,").check()
+    sleep(0.5)
     with page.expect_response(
         lambda response: (
             "naavre-communicator/external-service" in response.url

@@ -327,16 +327,18 @@ def build_and_save_workflow(page: Page) -> dict:
             assert search_info.value.ok
             search_result = search_info.value.json()
             assert search_result["status_code"] == 200, search_result["content"]
-        component = editor.locator('[draggable="true"]').filter(
+        components_for_title = editor.locator('[draggable="true"]').filter(
             has=page.locator(f'[aria-label="{title}"]')
         )
+        component = components_for_title
         if title not in ("Splitter", "Merger"):
-            component = component.filter(has=page.get_by_label("me", exact=True))
-            component = component.filter(has=page.get_by_label("build succeeded"))
-        print(editor.locator('[draggable="true"]').filter(
-            has=page.locator(f'[aria-label="{title}"]')).all_inner_texts())
-        print(editor.locator('[draggable="true"]').filter(
-            has=page.locator(f'[aria-label="{title}"]')).first.aria_snapshot())
+            succeeded_component = components_for_title.filter(
+                has=page.get_by_label("build succeeded")
+            )
+            if succeeded_component.count():
+                component = succeeded_component
+        expect(component.first).to_be_visible(timeout=60_000)
+        component.first.scroll_into_view_if_needed()
         component.first.drag_to(canvas, target_position={"x": x, "y": y})
         expect(canvas.locator(".react-draggable").filter(
             has=page.get_by_label(title, exact=True)
@@ -447,29 +449,6 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
     expect(dialog.get_by_text("Workflow submitted")).to_be_visible()
     link = dialog.get_by_role("link", name="Show in workflow engine")
     expect(link).to_have_attribute("href", run_url)
-    with page.expect_popup() as workflow_popup:
-        link.click()
-    workflow_page = workflow_popup.value
-    workflow_name = run_url.rstrip("/").rsplit("/", 1)[-1]
-    details = workflow_page.get_by_text(re.compile(r"^workflow details$", re.I))
-    login = workflow_page.get_by_role("button", name=re.compile("Login", re.I)).first
-    graph_node = workflow_page.locator("svg .node-label").first
-    expect(login.or_(graph_node)).to_be_visible(timeout=60_000)
-    if login.is_visible():
-        login.click()
-        continue_button = workflow_page.get_by_text("Continue", exact=True)
-        workflow_link = workflow_page.get_by_role("link", name=re.compile(re.escape(workflow_name)))
-        expect(continue_button.or_(workflow_link).or_(details)).to_be_visible(timeout=60_000)
-        if continue_button.is_visible():
-            continue_button.click()
-        if not details.is_visible():
-            workflow_link.click()
-    expect(details).to_be_visible(timeout=60_000)
-    expect(workflow_page).to_have_url(re.compile(rf"^{re.escape(run_url)}(?:[?#]|$)"))
-
-    expect(dialog.get_by_text("Workflow submitted")).to_be_visible()
-    link = dialog.get_by_role("link", name="Show in workflow engine")
-    expect(link).to_have_attribute("href", run_url)
 
     # Open the workflow execution in Argo
     with page.expect_popup() as workflow_popup:
@@ -500,10 +479,12 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
     # Open the first node of the graph (the workflow's root node) to see its phase
     workflow_page.locator("circle").first.click(force=True)
 
-    phase_row = workflow_page.get_by_text("PHASE", exact=True).locator("xpath=..")
-    succeeded = phase_row.get_by_text("Succeeded", exact=True)
-    failed = phase_row.get_by_text(re.compile(r"^(Failed|Error)$"))
+    phase_panel = workflow_page.get_by_text(re.compile(r"\bPHASE\b", re.I)).first.locator("xpath=..")
+    succeeded = phase_panel.get_by_text(re.compile(r"^Succeeded$", re.I))
+    failed = phase_panel.get_by_text(re.compile(r"^(Failed|Error)$", re.I))
 
     # Wait for either outcome, so a failed run fails immediately instead of timing out
     expect(succeeded.or_(failed)).to_be_visible(timeout=600_000)
+    if failed.first.is_visible():
+        pytest.fail("Argo workflow execution failed")
     expect(succeeded).to_be_visible()

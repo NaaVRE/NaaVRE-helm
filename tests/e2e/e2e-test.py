@@ -486,7 +486,7 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
     failed = phase_panel.get_by_text(re.compile(r"^(Failed|Error)$", re.I))
 
     # Wait for either outcome, so a failed run fails immediately instead of timing out
-    expect(succeeded.or_(failed)).to_be_visible(timeout=600_000)
+    expect(succeeded.or_(failed)).to_be_visible(timeout=120_000)
     if failed.first.is_visible():
         pytest.fail("Argo workflow execution failed")
     expect(succeeded).to_be_visible()

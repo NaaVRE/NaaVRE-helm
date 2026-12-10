@@ -27,4 +27,4 @@ dependencies:
   repository: oci://ghcr.io/naavre/charts
   version: v0.2.6
 digest: sha256:8550231184b4b0a791ec374484dbc5f3e1c92cc87b9c5f917e19620261e1f6c2
-generated: "2026-11-27T14:53:32.280856804Z"
+generated: "2026-12-10T11:49:24.584576067+01:00"

@@ -215,3 +215,9 @@ jupyterhub:
       binder_ref: gh/LTER-LIFE/Wad_EMOaaS/latest
       configuration:
         default_file_path: README.md
+    wabm:
+      enabled: true
+      launch_method: binder
+      binder_ref: gh/LTER-LIFE/VL-WABM/latest
+      configuration:
+        default_file_path: README.md

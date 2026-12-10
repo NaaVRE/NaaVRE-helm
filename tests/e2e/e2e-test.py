@@ -529,7 +529,7 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
 
     deadline = monotonic() + 600
     phase = ""
-    while monotonic() < deadline and phase not in {"succeeded", "failed", "error"}:
+    while monotonic() < deadline or phase not in {"succeeded", "failed", "error"}:
         phase = str(
             workflow_page.evaluate(
                 """async (apiPath) => {

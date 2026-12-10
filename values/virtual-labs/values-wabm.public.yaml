@@ -1,0 +1,24 @@
+jupyterhub:
+  vlabs:
+    wabm:
+      enabled: false
+      slug: wabm
+      title: NaaVRE WABM
+      communities: [naavre]
+      labels: []
+      description: Testbed for coupling framework of hydrodynamic-ecosystem model in the Wadden Sea.
+      dirname: WABM
+      image:
+        name: ghcr.io/naavre/flavors/naavre-fl-vanilla-jupyter
+        tag: v0.3.30
+      configuration:
+        base_image_tags_url: https://github.com/NaaVRE/flavors/releases/download/v0.3.30/base_image_tags.json
+        module_mapping_url: https://raw.githubusercontent.com/NaaVRE/NaaVRE-conf/main/module_mapping.json
+        cell_github_url: https://github.com/NaaVRE/cells-vl-wabm
+        registry_url: ghcr.io/naavre/cells-vl-wabm
+        log_queries: true
+        splitter_max_branches: 32
+        git_public:
+          repo: https://github.com/LTER-LIFE/VL-WABM.git
+          branch: main
+        default_file_path: Virtual Labs/WABM/Git public/README.md

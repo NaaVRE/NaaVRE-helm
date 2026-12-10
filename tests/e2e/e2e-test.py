@@ -3,7 +3,7 @@ import os
 import re
 import uuid
 from pathlib import Path
-from time import sleep
+from time import monotonic, sleep
 from urllib.parse import parse_qs, quote, urlsplit
 
 import pytest
@@ -506,20 +506,46 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
     expect(workflow_page).to_have_url(
         re.compile(rf"^{re.escape(run_url)}(?:[?#]|$)"))
 
-    # Read workflow root status from the summary text; normalize whitespace to
-    # avoid brittle locator matching on line breaks.
-    workflow_page.wait_for_function(
-        """() => {
-            const text = (document.body?.innerText || '')
-              .replace(/\\s+/g, ' ')
-              .toLowerCase();
-            return /type\\s+dag\\s+phase\\s+(succeeded|failed|error)\\b/.test(text);
-        }""",
-        timeout=600_000,
+    workflow_path = urlsplit(run_url).path.rstrip("/")
+    workflow_match = re.search(r"^(?P<prefix>.*?)/workflows/(?P<namespace>[^/]+)/(?P<name>[^/]+)$", workflow_path)
+    assert workflow_match, f"Unexpected Argo workflow URL: {run_url}"
+    argo_api_path = (
+        f"{workflow_match.group('prefix')}/api/v1/workflows/"
+        f"{workflow_match.group('namespace')}/{workflow_match.group('name')}"
     )
-    page_text = re.sub(r"\s+", " ", workflow_page.locator("body").inner_text())
-    if re.search(r"\bTYPE\s+DAG\s+PHASE\s+(Failed|Error)\b", page_text, re.I):
+
+    deadline = monotonic() + 600
+    phase = ""
+    while monotonic() < deadline:
+        phase = str(
+            workflow_page.evaluate(
+                """async (apiPath) => {
+                    try {
+                        const response = await fetch(apiPath, { credentials: 'include' });
+                        if (!response.ok) {
+                            return '';
+                        }
+                        const payload = await response.json();
+                        return String(
+                            payload?.status?.phase ??
+                            payload?.workflow?.status?.phase ??
+                            payload?.items?.[0]?.status?.phase ??
+                            ''
+                        ).toLowerCase();
+                    } catch (_) {
+                        return '';
+                    }
+                }""",
+                argo_api_path,
+            )
+        ).strip().lower()
+        if phase in {"succeeded", "failed", "error"}:
+            break
+        workflow_page.wait_for_timeout(2_000)
+
+    if phase == "":
+        page_text = re.sub(r"\s+", " ", workflow_page.locator("body").inner_text())
+        pytest.fail(f"Unable to read Argo workflow phase from API: {page_text}")
+    if phase in {"failed", "error"}:
         pytest.fail("Argo workflow execution failed")
-    assert re.search(r"\bTYPE\s+DAG\s+PHASE\s+Succeeded\b", page_text, re.I), (
-        f"Unexpected workflow phase summary: {page_text}"
-    )
+    assert phase == "succeeded", f"Unexpected Argo workflow phase: {phase}"

@@ -430,6 +430,7 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
     page = notebook_page
     chart = build_and_save_workflow(page)
 
+    dismiss_dialogs(page)
     page.get_by_role("button", name="Run", exact=True).click()
     dialog = page.get_by_role("dialog")
     expect(dialog.get_by_text("Run Workflow")).to_be_visible()

@@ -22,6 +22,7 @@ print_usage() {
   echo "  -v, --deploy-naavre        Deploy NaaVRE "
   echo "  -a, --upgrade-naavre        Upgrade NaaVRE "
   echo "  -c , --chart-file       Path to the NaaVRE Helm Chart.yaml file "
+  echo "  -t , --test-github-token       Test the GitHub token in the values file"
   exit 1
 }
 
@@ -69,6 +70,9 @@ while [[ $# -gt 0 ]]; do
       shift # past argument
       shift # past value
       ;;
+    - t|--test-github-token)
+      TEST_GITHUB_TOKEN="true"
+      shift # past argument
     -*|--*)
       echo "Unknown option $1"
       exit 1
@@ -752,8 +756,9 @@ export_variables
 
 export_variables_to_github_env
 
-test_github_token
-
+if [ "$TEST_GITHUB_TOKEN" == "true" ]; then
+  test_github_token
+fi
 
 # Print services urls
 echo "NaaVRE services are set up in Minikube. Access them at:"

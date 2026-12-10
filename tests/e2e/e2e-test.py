@@ -17,6 +17,7 @@ JUPYTER_WORKSPACE_URL = os.getenv(
 OPENLAB_URL = os.getenv("E2E_OPENLAB_URL", APP_URL.rstrip("/") + "/vl/openlab")
 USERNAME = os.getenv("E2E_USERNAME", "user")
 PASSWORD = os.getenv("E2E_PASSWORD", "user")
+WORKFLOW_PHASE_TIMEOUT_SECONDS = int(os.getenv("E2E_WORKFLOW_PHASE_TIMEOUT_SECONDS", "300"))
 VIDEO_DIR = Path("tests/e2e/videos")
 FAILED_VIDEO_DIR = VIDEO_DIR / "failed"
 
@@ -527,9 +528,9 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
         f"{workflow_match.group('namespace')}/{workflow_match.group('name')}"
     )
 
-    deadline = monotonic() + 600
+    deadline = monotonic() + WORKFLOW_PHASE_TIMEOUT_SECONDS
     phase = ""
-    while monotonic() < deadline or phase not in {"succeeded", "failed", "error"}:
+    while monotonic() < deadline and phase not in {"succeeded", "failed", "error"}:
         phase = str(
             workflow_page.evaluate(
                 """async (apiPath) => {
@@ -554,7 +555,7 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
         ).strip().lower()
         if phase in {"succeeded", "failed", "error"}:
             break
-        workflow_page.wait_for_timeout(4_000)
+        workflow_page.wait_for_timeout(2_000)
 
     if phase == "":
         page_text = re.sub(r"\s+", " ", workflow_page.locator("body").inner_text())

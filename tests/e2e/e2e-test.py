@@ -472,9 +472,20 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
     workflow_link = workflow_page.get_by_role("link", name=re.compile(re.escape(workflow_name))).first
     graph_node = workflow_page.locator("svg .node-label").first
 
-    expect(
-        login.or_(login_heading).or_(continue_button).or_(workflow_link).or_(details).or_(graph_node)
-    ).to_be_visible(timeout=60_000)
+    auth_entry_deadline = monotonic() + 60
+    while monotonic() < auth_entry_deadline:
+        if (
+            details.is_visible()
+            or continue_button.is_visible()
+            or workflow_link.is_visible()
+            or login_heading.is_visible()
+            or login.is_visible()
+            or graph_node.is_visible()
+        ):
+            break
+        workflow_page.wait_for_timeout(500)
+    else:
+        pytest.fail("Argo workflow page did not reach an expected visible state within 60 seconds")
 
     # Argo auth can show an SSO gateway first, then an IdP credentials page.
     for _ in range(12):

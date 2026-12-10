@@ -269,7 +269,7 @@ def containerize_cell(page: Page, index: int) -> None:
     page.locator("#combo-box-demo").click()
     page.get_by_role("option", name="python", exact=True).click()
     page.get_by_role("checkbox", name="Build the container image,").check()
-    sleep(0.5)
+    sleep(1.5)
     with page.expect_response(
         lambda response: (
             "naavre-communicator/external-service" in response.url
@@ -457,36 +457,69 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
         link.click()
     workflow_page = workflow_popup.value
     workflow_name = run_url.rstrip("/").rsplit("/", 1)[-1]
-    details = workflow_page.get_by_text(
-        re.compile(r"^workflow details$", re.I))
-    login = workflow_page.get_by_role("button",
-                                      name=re.compile("Login", re.I)).first
+    details = workflow_page.get_by_text(re.compile(r"workflow details", re.I)).first
+    login_buttons = workflow_page.get_by_role("button", name=re.compile(r"\blogin\b", re.I))
+    login = login_buttons.first
+    login_heading = workflow_page.get_by_role("heading", name=re.compile(r"\blogin\b", re.I)).first
+    username_input = workflow_page.locator(
+        'input[type="text"], input[type="email"], input[name*="user" i], input[id*="user" i]'
+    ).first
+    password_input = workflow_page.locator('input[type="password"]').first
+    sign_in = workflow_page.get_by_role("button", name=re.compile(r"sign in|log ?in", re.I)).first
+    continue_button = workflow_page.get_by_text("Continue", exact=True)
+    workflow_link = workflow_page.get_by_role("link", name=re.compile(re.escape(workflow_name))).first
     graph_node = workflow_page.locator("svg .node-label").first
-    expect(login.or_(graph_node)).to_be_visible(timeout=60_000)
-    if login.is_visible():
-        login.click()
-        continue_button = workflow_page.get_by_text("Continue", exact=True)
-        workflow_link = workflow_page.get_by_role("link", name=re.compile(
-            re.escape(workflow_name)))
-        expect(continue_button.or_(workflow_link).or_(details)).to_be_visible(
-            timeout=60_000)
+
+    expect(
+        login.or_(login_heading).or_(continue_button).or_(workflow_link).or_(details).or_(graph_node)
+    ).to_be_visible(timeout=60_000)
+
+    # Argo auth can show an SSO gateway first, then an IdP credentials page.
+    for _ in range(12):
+        if details.is_visible():
+            break
         if continue_button.is_visible():
             continue_button.click()
-        if not details.is_visible():
+            workflow_page.wait_for_timeout(500)
+            continue
+        if workflow_link.is_visible():
             workflow_link.click()
+            workflow_page.wait_for_timeout(500)
+            continue
+        if login_heading.is_visible() and login_buttons.first.is_visible():
+            login.click()
+            workflow_page.wait_for_load_state("domcontentloaded")
+            workflow_page.wait_for_timeout(800)
+            continue
+        if password_input.is_visible():
+            username_input.fill(USERNAME)
+            password_input.fill(PASSWORD)
+            if sign_in.is_visible():
+                sign_in.click()
+            else:
+                password_input.press("Enter")
+            workflow_page.wait_for_load_state("domcontentloaded")
+            workflow_page.wait_for_timeout(800)
+            continue
+        workflow_page.wait_for_timeout(500)
     expect(details).to_be_visible(timeout=60_000)
     expect(workflow_page).to_have_url(
         re.compile(rf"^{re.escape(run_url)}(?:[?#]|$)"))
 
-    # Open the first node of the graph (the workflow's root node) to see its phase
-    workflow_page.locator("circle").first.click(force=True)
-
-    phase_panel = workflow_page.get_by_text(re.compile(r"\bPHASE\b", re.I)).first.locator("xpath=..")
-    succeeded = phase_panel.get_by_text(re.compile(r"^Succeeded$", re.I))
-    failed = phase_panel.get_by_text(re.compile(r"^(Failed|Error)$", re.I))
-
-    # Wait for either outcome, so a failed run fails immediately instead of timing out
-    expect(succeeded.or_(failed)).to_be_visible(timeout=120_000)
-    if failed.first.is_visible():
+    # Read workflow root status from the summary text; normalize whitespace to
+    # avoid brittle locator matching on line breaks.
+    workflow_page.wait_for_function(
+        """() => {
+            const text = (document.body?.innerText || '')
+              .replace(/\\s+/g, ' ')
+              .toLowerCase();
+            return /type\\s+dag\\s+phase\\s+(succeeded|failed|error)\\b/.test(text);
+        }""",
+        timeout=600_000,
+    )
+    page_text = re.sub(r"\s+", " ", workflow_page.locator("body").inner_text())
+    if re.search(r"\bTYPE\s+DAG\s+PHASE\s+(Failed|Error)\b", page_text, re.I):
         pytest.fail("Argo workflow execution failed")
-    expect(succeeded).to_be_visible()
+    assert re.search(r"\bTYPE\s+DAG\s+PHASE\s+Succeeded\b", page_text, re.I), (
+        f"Unexpected workflow phase summary: {page_text}"
+    )

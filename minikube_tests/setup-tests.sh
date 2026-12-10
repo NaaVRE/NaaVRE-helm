@@ -70,7 +70,7 @@ while [[ $# -gt 0 ]]; do
       shift # past argument
       shift # past value
       ;;
-    - t|--test-github-token)
+    -t |--test-github-token)
       TEST_GITHUB_TOKEN="true"
       shift # past argument
     -*|--*)

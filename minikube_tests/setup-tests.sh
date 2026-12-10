@@ -199,6 +199,7 @@ deploy_naavre(){
       cd ../
     fi
     ./deploy.sh repo-add
+    ./deploy.sh dependency-update
   fi
   # Read CELL_GITHUB_TOKEN from dev.env if it exists
   if [ -f "../dev.env" ]; then

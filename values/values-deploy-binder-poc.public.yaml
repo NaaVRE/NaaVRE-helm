@@ -206,7 +206,7 @@ jupyterhub:
     nature-data-cube:
       enabled: true
       launch_method: binder
-      binder_ref: gh/LTER-LIFE/vl-nature-data-cube/latest
+      binder_ref: gh/LTER-LIFE/VL-NatureDataCube/latest
       configuration:
         default_file_path: README.md
     wad-emoaas:

@@ -73,6 +73,7 @@ while [[ $# -gt 0 ]]; do
     -t |--test-github-token)
       TEST_GITHUB_TOKEN="true"
       shift # past argument
+      ;;
     -*|--*)
       echo "Unknown option $1"
       exit 1

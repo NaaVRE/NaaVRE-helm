@@ -269,7 +269,6 @@ def containerize_cell(page: Page, index: int) -> None:
     page.locator("#combo-box-demo").click()
     page.get_by_role("option", name="python", exact=True).click()
     page.get_by_role("checkbox", name="Build the container image,").check()
-    sleep(1.5)
     with page.expect_response(
         lambda response: (
             "naavre-communicator/external-service" in response.url
@@ -289,6 +288,7 @@ def containerize_cell(page: Page, index: int) -> None:
 def test_user_can_containerize_notebook_cells(notebook_page: Page, created_notebook: str) -> None:
     open_containerizer(notebook_page)
     for index in range(3):
+        sleep(2)
         containerize_cell(notebook_page, index)
 
 
@@ -297,6 +297,7 @@ def build_and_save_workflow(page: Page) -> dict:
     Manager, save it, and return the saved chart as stored by Jupyter."""
     open_containerizer(page)
     for index in range(3):
+        sleep(2)
         containerize_cell(page, index)
 
     page.set_viewport_size({"width": 2400, "height": 1000})

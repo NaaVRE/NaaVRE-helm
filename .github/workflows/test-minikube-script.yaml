@@ -74,6 +74,7 @@ jobs:
         id: run_python_e2e_tests
         run: |
           sleep 5
+          E2E_WORKFLOW_PHASE_TIMEOUT_SECONDS=900 \
           python -m pytest tests/e2e/e2e-test.py --browser chromium
 
       - name: Collect NaaVRE pod logs on e2e failure

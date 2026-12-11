@@ -562,4 +562,8 @@ def test_user_can_submit_workflow(notebook_page: Page, created_notebook: str) ->
         pytest.fail(f"Unable to read Argo workflow phase from API: {page_text}")
     if phase in {"failed", "error"}:
         pytest.fail("Argo workflow execution failed")
-    assert phase == "succeeded", f"Unexpected Argo workflow phase: {phase}"
+    if phase != "succeeded":
+        pytest.fail(
+            "Argo workflow did not finish within "
+            f"{WORKFLOW_PHASE_TIMEOUT_SECONDS} seconds (last phase: {phase})"
+        )

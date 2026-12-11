@@ -31,6 +31,8 @@ It matches the reference layout: input list -> splitter -> processing -> merger
 -> assertion.
 Set `E2E_BASE_URL`, `E2E_WORKSPACE_URL`, `E2E_USERNAME`, and `E2E_PASSWORD` to
 use a different deployment.
+Set `E2E_WORKFLOW_PHASE_TIMEOUT_SECONDS` to increase/decrease how long the
+workflow submission test waits for Argo to finish (default: `300`).
 
 First go to the tests' directory:
 

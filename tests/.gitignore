@@ -9,6 +9,7 @@ screenshots/
 
 # Playwright cache
 .cache/
+__pycache__/
 
 # Environment variables
 .env

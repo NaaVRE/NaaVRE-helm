@@ -22,6 +22,7 @@ print_usage() {
   echo "  -v, --deploy-naavre        Deploy NaaVRE "
   echo "  -a, --upgrade-naavre        Upgrade NaaVRE "
   echo "  -c , --chart-file       Path to the NaaVRE Helm Chart.yaml file "
+  echo "  -t , --test-github-token       Test the GitHub token in the values file"
   exit 1
 }
 
@@ -68,6 +69,10 @@ while [[ $# -gt 0 ]]; do
       EXTRA_CHART_FILE="$2"
       shift # past argument
       shift # past value
+      ;;
+    -t |--test-github-token)
+      TEST_GITHUB_TOKEN="true"
+      shift # past argument
       ;;
     -*|--*)
       echo "Unknown option $1"
@@ -192,13 +197,21 @@ deploy_naavre(){
   cd naavre && helm dependency update && cd ../
   # Add the third-party Helm repos
   if [ "$DEPLOY_NAAAVRE" == "true" ]; then
+    # if we are in NaaVRE-helm/naavre go one level up to NaaVRE-helm and run deploy.sh repo-add
+    working_dir=$(basename "$(pwd)")
+    echo "Current working directory: $working_dir"
+    if [ "$working_dir" == "naavre" ]; then
+      cd ../
+    fi
     ./deploy.sh repo-add
+    ./deploy.sh dependency-update
   fi
   # Read CELL_GITHUB_TOKEN from dev.env if it exists
   if [ -f "../dev.env" ]; then
     source ../dev.env
+  elif [ -f "dev.env" ]; then
+    source dev.env
   fi
-
 
   #Reaplce cell_github_token in the values file with the value from the environment variable CELL_GITHUB_TOKEN if it exists
   if [ -n "$CELL_GITHUB_TOKEN" ]; then
@@ -624,10 +637,42 @@ test_github_token(){
   echo "Testing CELL_GITHUB_TOKEN with CELL_GITHUB_URL"
   GITHUB_API_PREFIX='https://api.github.com/repos'
   GITHUB_WORKFLOW_FILENAME='build-push-docker.yml'
-  # Get the owner and repo from CELL_GITHUB_URL
-  OWNER=$(echo "$CELL_GITHUB_URL" | awk -F'/' '{print $(NF-1)}')
-  REPO=$(echo "$CELL_GITHUB_URL" | awk -F'/' '{print $NF}' | sed 's/.git$//')
+  # Fail fast when token/url are missing to avoid later cell creation failures.
+  if [ -z "$CELL_GITHUB_TOKEN" ]; then
+    echo "CELL_GITHUB_TOKEN is empty. Cell creation will fail without a valid GitHub token."
+    exit 1
+  fi
+
+  if [ -z "$CELL_GITHUB_URL" ]; then
+    echo "CELL_GITHUB_URL is empty. Cannot validate CELL_GITHUB_TOKEN."
+    exit 1
+  fi
+
+  # Get owner/repo from either https://github.com/<owner>/<repo>[.git]
+  # or git@github.com:<owner>/<repo>[.git]
+  owner_repo=$(echo "$CELL_GITHUB_URL" | sed -E 's#(https?://|git@)github\.com[:/]##; s#\.git$##')
+  OWNER=$(echo "$owner_repo" | cut -d'/' -f1)
+  REPO=$(echo "$owner_repo" | cut -d'/' -f2)
+
+  if [ -z "$OWNER" ] || [ -z "$REPO" ]; then
+    echo "Failed to parse owner/repo from CELL_GITHUB_URL: $CELL_GITHUB_URL"
+    exit 1
+  fi
+
   API="$GITHUB_API_PREFIX/$OWNER/$REPO/actions/workflows/$GITHUB_WORKFLOW_FILENAME"
+
+  # Check that token can access the workflow used by cell creation.
+  http_code=$(curl -sS -o /dev/null -w "%{http_code}" \
+    -H "Authorization: Bearer $CELL_GITHUB_TOKEN" \
+    -H "Accept: application/vnd.github+json" \
+    "$API")
+
+  if [ "$http_code" -ne 200 ]; then
+    echo "CELL_GITHUB_TOKEN validation failed for $API (HTTP $http_code). Cell creation is expected to fail."
+    exit 1
+  fi
+
+  echo "CELL_GITHUB_TOKEN validation succeeded for $OWNER/$REPO."
 }
 
 export_variables(){
@@ -671,8 +716,8 @@ export_variables_to_github_env() {
   fi
 
   if [ ! -f "dev-setup.env" ]; then
-    echo "dev-setup.env not found, skipping write to GITHUB_ENV"
-    return 0
+    echo "dev-setup.env not found, failing setup."
+    exit 1
   fi
 
   echo "Writing variables from dev-setup.env to GITHUB_ENV ($GITHUB_ENV)"
@@ -712,6 +757,9 @@ export_variables
 
 export_variables_to_github_env
 
+if [ "$TEST_GITHUB_TOKEN" == "true" ]; then
+  test_github_token
+fi
 
 # Print services urls
 echo "NaaVRE services are set up in Minikube. Access them at:"

@@ -29,7 +29,6 @@ jobs:
           }
           
           ./deploy.sh repo-add
-          ./deploy.sh dependency-update
           ./deploy.sh dependency-build
 
           # Paired values-{public,secrets}.yaml files

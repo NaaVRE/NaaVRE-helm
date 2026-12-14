@@ -380,19 +380,43 @@ NaaVRE needs a dedicated bucket in a S3-compatible object storage in order to st
 
 ## Testing
 
-### UI Tests
+### E2E Python tests
 
-UI tests using Playwright are available to test the NaaVRE interface in a Minikube environment.
+Run the Python E2E tests from the repository root:
 
-See [tests/README.md](tests/README.md) for detailed instructions on running UI tests.
-
-Quick start:
 ```shell
-cd tests
-npm install
-npx playwright install
-npm test
+python -m pip install -r tests/requirements.txt
+python -m playwright install --with-deps chromium
+python -m pytest tests/e2e/e2e-test.py --browser chromium
 ```
+
+Run interactive/headed tests:
+
+```shell
+python -m pytest -s tests/e2e/e2e-test.py --headed --browser chromium
+```
+
+Use environment variables to target a different deployment and credentials:
+
+```shell
+E2E_BASE_URL="https://<host>/vreapp" \
+E2E_WORKSPACE_URL="https://<host>/jupyter/user/<user>/lab/workspaces/openlab" \
+E2E_OPENLAB_URL="https://<host>/vreapp/vl/openlab" \
+E2E_USERNAME="<username>" \
+E2E_PASSWORD="<password>" \
+python -m pytest tests/e2e/e2e-test.py --browser chromium
+```
+
+For slower clusters, increase workflow wait time:
+
+```shell
+E2E_WORKFLOW_PHASE_TIMEOUT_SECONDS=900 \
+python -m pytest tests/e2e/e2e-test.py --browser chromium
+```
+
+The tests record browser videos under `tests/e2e/videos`. Failed-test videos are retained and can be uploaded by CI as artifacts.
+
+See [tests/README.md](tests/README.md) for detailed test behavior and coverage.
 
 ## Troubleshooting
 

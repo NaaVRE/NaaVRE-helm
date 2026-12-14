@@ -1,10 +1,4 @@
-# NaaVRE UI Tests
-
-Install dependencies:
-
-```bash
-npm install
-```
+# NaaVRE E2E Python Tests
 
 ## Running Tests
 
@@ -15,11 +9,11 @@ named after its test function; tests that record multiple pages add a
 `tests/e2e/videos/failed/` and uploaded as workflow artifacts. Videos are saved
 when each test's browser context closes and may contain sensitive information.
 
-Run the Python notebook tests from the repository root with:
+Run the Python E2E tests from the repository root:
 
 ```bash
 python -m pip install -r tests/requirements.txt
-python -m playwright install chromium
+python -m playwright install --with-deps chromium
 python -m pytest tests/e2e/e2e-test.py --browser chromium
 ```
 
@@ -34,77 +28,28 @@ use a different deployment.
 Set `E2E_WORKFLOW_PHASE_TIMEOUT_SECONDS` to increase/decrease how long the
 workflow submission test waits for Argo to finish (default: `300`).
 
-First go to the tests' directory:
+Run interactive/headed tests:
 
 ```bash
-cd tests
+python -m pytest -s tests/e2e/e2e-test.py --headed --browser chromium
 ```
-end-to-end tests:
-```bash
-npx playwright test
-```    
+Use environment variables to target a different deployment and credentials:
 
-Use environment variables to target a deployment and credentials:
 ```bash
 E2E_BASE_URL="https://<host>/vreapp" \
-E2E_JUPYTERHUB_URL="https://<host>/vreapp/vl/openlab" \
+E2E_WORKSPACE_URL="https://<host>/jupyter/user/<user>/lab/workspaces/openlab" \
+E2E_OPENLAB_URL="https://<host>/vreapp/vl/openlab" \
 E2E_USERNAME="<username>" \
 E2E_PASSWORD="<password>" \
-npx playwright test
+python -m pytest tests/e2e/e2e-test.py --browser chromium
 ```
 
-For deployments with custom UI labels/selectors, you can override journey actions:
+For slower clusters, increase workflow wait time:
+
 ```bash
-E2E_START_LAB_SELECTOR="<css-selector>" \
-E2E_NEW_NOTEBOOK_SELECTOR="<css-selector>" \
-E2E_CONTAINERIZE_SELECTOR="<css-selector>" \
-E2E_CREATE_WORKFLOW_SELECTOR="<css-selector>" \
-E2E_RUN_WORKFLOW_SELECTOR="<css-selector>" \
-npx playwright test
+E2E_WORKFLOW_PHASE_TIMEOUT_SECONDS=900 \
+python -m pytest tests/e2e/e2e-test.py --browser chromium
 ```
-
-Run only the end-to-end journey test:
-```bash
-npx playwright test -g "full user journey"
-```
-
-Optional variables for notebook run assertions:
-```bash
-E2E_NOTEBOOK_NAME="naavre-e2e-notebook" \
-E2E_CELL_OUTPUT_PROBE="naavre-e2e-cell-ok" \
-npx playwright test -g "full user journey"
-```
-Interactive UI mode:
-```bash
-npx playwright test --ui
-``` 
-
-Test only on Desktop Chrome:
-```bash
-  npx playwright test --project=chromium
-```
-Run the tests in a specific file:
-```bash
-npx playwright test example
-```
-Run the tests in debug mode:
-```bash
-  npx playwright test --debug
-```
-
-Auto generate tests with Codegen:
-```bash
-  npx playwright codegen
-```
-
-
-And check out the following files:
-  - ./e2e/example.spec.ts - Example end-to-end test
-  - ./playwright.config.ts - Playwright Test configuration
-
-Visit https://playwright.dev/docs/intro for more information. 
-
-
 
 ## Test Coverage
 
@@ -118,6 +63,3 @@ The following features are covered:
 - [x] Build workflow
 - [x] Execute workflow
 
-## Screenshots
-
-Test screenshots are saved to the `screenshots/` directory during test runs.

@@ -19,7 +19,7 @@ dependencies:
   version: 12.12.10
 - name: naavre-catalogue-service
   repository: oci://ghcr.io/naavre/charts
-  version: v0.6.14
+  version: v0.6.15
 - name: naavre-containerizer-service
   repository: oci://ghcr.io/naavre/charts
   version: v0.5.2
@@ -32,5 +32,5 @@ dependencies:
 - name: naavre-paas-frontend
   repository: oci://ghcr.io/naavre/charts
   version: v0.2.9
-digest: sha256:c54f708e293c7a97b932fb704e98c903307ecde7f07ae8139440b480a0c99a2f
-generated: "2026-12-10T13:20:58.802446349+01:00"
+digest: sha256:1cb8f8c74ea0c4ef4d6ce7de9dcd1ddbef6f0c8d45ff4a598158abdf5ded1780
+generated: "2026-12-15T15:01:55.354761266+01:00"

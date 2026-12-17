@@ -38,6 +38,7 @@ naavre-paas-frontend:
     secret: "{{ .Values.global.secrets.naavrePaasFrontend.secretKey }}"
     services:
       naavreCatalogueServiceUrl: https://{{ $.Values.global.ingress.domain }}/{{ trimAll "/" ($.Values.naavreCatalogueService.ingress.basePath) }}
+      naavreWorkflowServiceUrl: https://{{ $.Values.global.ingress.domain }}/{{ trimAll "/" ($.Values.naavreWorkflowService.ingress.basePath) }}
 
   affinity:
     {{- toYaml .Values.global.common.corePods.affinity | nindent 4 }}

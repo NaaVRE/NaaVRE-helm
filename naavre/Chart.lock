@@ -28,9 +28,9 @@ dependencies:
   version: v0.1.5
 - name: naavre-workflow-service
   repository: oci://ghcr.io/naavre/charts
-  version: v0.5.3
+  version: v0.5.4
 - name: naavre-paas-frontend
   repository: oci://ghcr.io/naavre/charts
   version: v0.2.10
-digest: sha256:f892dfe919d7fd793a446d62f91ce39177d167c974cc521592214066e4ef2dce
-generated: "2026-12-17T13:45:48.879181118+01:00"
+digest: sha256:4f261f4d415f554f203ec292a79bf1025cbfb51f4da2c14e3623b620a6a398fc
+generated: "2026-12-18T12:00:48.144723424+01:00"
